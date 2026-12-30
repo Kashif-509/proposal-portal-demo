@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fernhill Licensing: proposal portal demo</title>
+<meta name="description" content="A demo of a proposal portal, from sign-up to admin approval. All data is made up.">
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#14272b;--dim:#50646a;--line:#c9d4d3;--go:#0c5c56;--tint:#dcebe8;--warn:#9a4b00;--bad:#a02525}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:0 20px}
+.demo{background:var(--ink);color:#fff;font-size:15px;padding:9px 0}
+header{padding:52px 0 36px}
+header p.name{margin:0 0 20px;font-weight:700;color:var(--go)}
+h1{font:600 clamp(32px,5.4vw,54px)/1.1 Georgia,serif;margin:0 0 16px;max-width:17ch;text-wrap:balance}
+header p.lead{max-width:56ch;margin:0;color:var(--dim);font-size:19px}
+h2{font:600 27px/1.2 Georgia,serif;margin:0 0 16px}
+h3{font-size:19px;margin:0 0 6px}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.item,.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+.item{display:flex;flex-direction:column}
+.item p{margin:0 0 14px;color:var(--dim)}
+.item b{display:block;margin:auto 0 14px}
+section{margin-bottom:44px}
+button{font:inherit;font-weight:600;border:1px solid var(--go);border-radius:7px;padding:10px 18px;background:var(--go);color:#fff;cursor:pointer}
+button.plain{background:none;color:var(--go)}
+button.no{background:none;color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e39b2d;outline-offset:2px}
+.steps{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 18px;font-size:15px}
+.steps li{padding:5px 12px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+.steps li[aria-current]{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
+.steps li.done{background:var(--tint);color:var(--go);border-color:var(--tint)}
+label{display:block;font-weight:600;margin:0 0 16px}
+label span{display:block;font-weight:400;color:var(--dim);font-size:15px}
+input,textarea{display:block;width:100%;max-width:460px;font:inherit;color:inherit;margin-top:6px;padding:10px 12px;border:1px solid #8b9c9b;border-radius:7px;background:#fff}
+.note{background:var(--tint);border-radius:7px;padding:12px 14px;margin:0 0 18px;max-width:560px}
+.err{color:var(--bad);font-weight:600;min-height:1.5em;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:0 0 20px}
+dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding:22px 0 44px;color:var(--dim);font-size:15px}
+</style>
+</head>
+<body>
+<div class="demo"><div class="wrap"><strong>Demo.</strong> The company and projects are made up. Nothing you type is sent or saved.</div></div>
+<header class="wrap">
+<p class="name">Fernhill Licensing</p>
+<h1>License a clean technology in four steps</h1>
+<p class="lead">Choose a project, confirm your email, send a proposal with proof of payment, and get a decision from an administrator.</p>
+</header>
+<main class="wrap">
+<section aria-labelledby="ph"><h2 id="ph">Open projects</h2><div class="items" id="items"></div></section>
+<section class="panel" id="panel" aria-labelledby="fh">
+<h2 id="fh" tabindex="-1">Your proposal</h2>
+<ol class="steps" id="steps"></ol>
+<div id="view"></div>
+</section>
+</main>
+<footer><div class="wrap">Portal demo by Muhammad Kashif. A real version would send emails, store files securely and keep a record of every decision.</div></footer>
+<script>
+const ITEMS=[
+ {id:"FH-01",name:"Low-heat brick drying",text:"A drying method for small brickworks that reuses warm exhaust air.",fee:"€2,400",kind:"Patent licence"},
+ {id:"FH-02",name:"Rainwater filter housing",text:"A filter body that opens without tools, made for schools and small farms.",fee:"€1,100",kind:"Design licence"},
+ {id:"FH-03",name:"Shared solar store",text:"A pilot project for one battery shared by up to twelve homes.",fee:"€3,800",kind:"Project share"}];
+const STEPS=["Register","Confirm email","Proposal","Review"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fresh=()=>({step:0,item:null,name:"",email:"",code:"",note:"",file:"",status:""});
+let s=fresh();
+$("#items").innerHTML=ITEMS.map(i=>`<article class="item"><h3>${i.name}</h3><p>${i.text}</p><b>${i.kind}, ${i.fee}</b><div><button type="button" data-pick="${i.id}">Choose this project</button></div></article>`).join("");
+document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{s=fresh();s.item=ITEMS.find(i=>i.id===b.dataset.pick);draw(true)});
+function form(html,button,submit){
+ $("#view").innerHTML=`<form novalidate>${html}<p class="err" role="alert"></p><button>${button}</button></form>`;
+ const f=$("#view form");f.onsubmit=e=>{e.preventDefault();const m=submit(f);if(m)f.querySelector(".err").textContent=m;else draw(true)};
+}
+function draw(move){
+ $("#steps").innerHTML=STEPS.map((t,n)=>`<li ${s.item&&n===s.step?'aria-current="step"':n<s.step?'class="done"':""}>${n+1}. ${t}</li>`).join("");
+ if(!s.item)$("#view").innerHTML="<p>Choose a project above to start.</p>";
+ else if(s.step===0)form(`<p>You chose <strong>${s.item.name}</strong> (${s.item.fee}).</p><label>Full name<input name="n" autocomplete="off"></label><label>Email<span>Any made-up address works in this demo.</span><input name="e" type="email" autocomplete="off"></label>`,"Send me a code",f=>{
+  s.name=f.n.value.trim();s.email=f.e.value.trim();
+  if(!s.name)return "Enter your name.";
+  if(!/^\S+@\S+\.\S+$/.test(s.email))return "Enter an email address, like ana@example.com.";
+  s.code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);s.step=1});
+ else if(s.step===1)form(`<p class="note">A real site would email this code to ${esc(s.email)}. In this demo, your code is <strong>${s.code}</strong>.</p><label>6-digit code<input name="c" inputmode="numeric" maxlength="6" autocomplete="off"></label>`,"Confirm email",f=>{
+  if(f.c.value.trim()!==s.code)return "That code doesn't match. Check it and try again.";s.step=2});
+ else if(s.step===2)form(`<label>Your proposal<span>How would you use ${s.item.name.toLowerCase()}?</span><textarea name="p" rows="4"></textarea></label><label>Proof of payment<span>Choose any test file. Only its name is shown, and it stays on your device.</span><input name="u" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>`,"Send proposal",f=>{
+  s.note=f.p.value.trim();const file=f.u.files[0];
+  if(s.note.length<10)return "Write at least one short sentence about your proposal.";
+  if(!file)return "Choose a file as proof of payment.";
+  if(!/\.(pdf|jpe?g|png)$/i.test(file.name))return "Use a PDF, JPG or PNG file.";
+  s.file=file.name;s.step=3;s.status="Waiting for review"});
+ else{
+  const open=s.status==="Waiting for review";
+  $("#view").innerHTML=`<p class="note" role="status"><strong>${s.status}.</strong> ${open?"This is what the administrator sees.":"A real site would now email this decision to "+esc(s.email)+"."}</p>
+<dl><dt>Project</dt><dd>${s.item.name} (${s.item.id})</dd><dt>Fee</dt><dd>${s.item.fee}</dd><dt>From</dt><dd>${esc(s.name)}, ${esc(s.email)}</dd><dt>Proposal</dt><dd>${esc(s.note)}</dd><dt>Payment file</dt><dd>${esc(s.file)}</dd></dl>
+<div class="row">${open?'<button type="button" id="ok">Approve</button><button type="button" class="no" id="no">Reject</button>':'<button type="button" class="plain" id="again">Start again</button>'}</div>`;
+  if(open){$("#ok").onclick=()=>{s.status="Approved";draw(true)};$("#no").onclick=()=>{s.status="Rejected";draw(true)}}
+  else $("#again").onclick=()=>{s=fresh();draw(true)};
+ }
+ if(move){$("#panel").scrollIntoView({block:"start"});$("#fh").focus({preventScroll:true})}
+}
+draw(false);
+</script>
+</body>
+</html>
